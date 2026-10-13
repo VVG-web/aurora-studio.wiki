@@ -48,11 +48,28 @@ with a `connector.json`; see [source modules](https://github.com/VVG-web/aurora-
 Sync scripts talk to Confluence and Jira directly over REST. The Atlassian MCP in your editor does not help them: it
 does not hand out its credentials. Check a token: `python3 .aurora/scripts/jira_export.py --limit 1`.
 
+**A token goes only to its own server.** The address in `aurora.config.yaml` is shared by the team, and swapping it in
+a pull request would carry the token away. So the REST client sends the key only to the server in `base_url`: an
+absolute address that comes from the server (`_links.next`, an attachment) with another host is refused, and a redirect
+to another host goes without `Authorization`. The key is never sent over plain `http://` (your own computer excepted).
+The engine also remembers the server after the first successful reply (`.aurora/state/trusted-hosts.json`, not in git):
+a different `base_url` afterwards is refused, with one line saying so, until you accept it. Accepting is one line in
+`.env.aurora.local`: `AURORA_CONFLUENCE_SERVER=https://wiki.example.com` or `AURORA_JIRA_SERVER=https://jira.example.com`
+(the same lines pin the server in advance — and for a project that has never synced, nothing is remembered yet, so set
+them there). `AURORA_ALLOW_HTTP=1` allows plain `http://` for a server on a closed network. Model gateway keys and the Git password are protected differently: a redirect never carries
+them to another host, a saved key is not carried over to a changed address, and the credential helper answers only the
+repository's server; plain `http://` stays allowed there (a local Gitea or gateway on a closed network). The website crawl
+token (`WEB_PERSONAL_TOKEN`) goes only to the host of the start page it is used with; a page added to the shared list
+would get it, so the engine remembers the origins (scheme, host and port) that answered in the first run
+(`.aurora/state/trusted-hosts.json`, not in git; your own computer is never remembered and is never cut off by the binding; a dry run remembers too): a page added later on another host or port does not receive it, and the log says how to allow the new address. The run ends with one line: "токен привязан к …" (bound; lists the hosts that did not answer, they will not get the token) or "токен не привязан …" (not bound: nobody answered or the binding could not be written; the token still goes to every host of the list); `kit:doctor` warns "token present, no binding". To bind
+the hosts before the first run (or to accept a new one), list them in `AURORA_WEB_TOKEN_HOSTS=wiki.example.com,…`: the line
+replaces the remembered list (name all hosts, the old ones too) and no other host receives the token (your own computer is the exception: it always gets it). A bare `host` matches any port of that host; `wiki.example.com:9443` and `https://host[:port]` match only their own (the one exception, as for the start page: `http://host` also admits `https://host`).
+
 ## Checking a mirror
 
 | Command | Finds |
 |---|---|
-| `sync:audit` | `MISSING`, `ORPHAN`, `MOVED`, `COLLISION`, stale state, foreign files |
+| `sync:audit` | `MISSING`, `ORPHAN`, `MOVED`, `COLLISION`, stale state, foreign files, headers with a repeated field or a forged `trusted` |
 | `sync:diff` | drift — a source changed after the knowledge was built on it |
 | `sync:jira-status` | issues closed while the requirement is not; work without requirements; links by mention |
 | `kit:remap-sources`, `kb:repair --gone-sources` | a page moved: cards' `source:` follows it by `page_id` or document code |

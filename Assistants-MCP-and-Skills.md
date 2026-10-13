@@ -16,7 +16,7 @@ into the chat by hand.
 |---|---|
 | `kb_search` | find cards by meaning and words — name, trust status, gist |
 | `kb_card` | read a card whole |
-| `kb_context` | assemble a context pack by topic (`generate` mode = trusted knowledge only) |
+| `kb_context` | assemble a context pack by topic (`generate` mode = trusted knowledge; while the base is young, bootstrap, marked drafts join the pack) |
 | `kb_index` | the table of contents of the base: a line per card, grouped by section |
 | `artifact_spec` | how to produce an artifact of this project: template, folder, prompt, the final-text boundary |
 | `kb_ask` | ask the base: the project's model answers from the cards with links (slow — tens of seconds) |
@@ -40,8 +40,9 @@ machine. The format is the same for all clients:
                    "args": ["<project>/.aurora/scripts/aurora_mcp.py", "--project", "<project>"]}}}
 ```
 
-Servers of the machine (shared by all projects) live in the kit's `local/mcp.json`; a project's own in the project's
-`mcp.json`. The panel's **Project settings** edits both; secrets never go into a project's `mcp.json` (it goes to git).
+MCP servers are configured once per kit and live in the kit's `local/mcp.json` (the panel's **Kit setup**); tokens
+stay there, the panel only shows a mask. MCP is not configured in a project. Writing to Jira is a right of the
+kit alone.
 Selftest without an assistant: `python3 .aurora/scripts/aurora_mcp.py --selftest`.
 
 ## Skills

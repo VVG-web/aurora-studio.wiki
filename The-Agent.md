@@ -65,9 +65,28 @@ providers of the setup: if your perimeter forbids sending materials out, do not 
 ## Safety properties
 
 - **One writer per project.** A writing agent run takes a lock in the project; a second one is refused with the holder's
-  pid and start time. A run killed with Ctrl+C does not lock the base.
-- **A checkpoint first.** Before a writing run the agent commits the current state; no git → it refuses to write.
-- **A failure on one card does not stop the run;** three in a row do.
+  pid and start time. The lock is taken atomically (two runs starting at once cannot both become owners), and one engine
+  function answers "is the holder alive" everywhere — on Windows it never terminates a foreign process. A run killed with
+  Ctrl+C does not lock the base.
+- **A checkpoint first.** Before a writing run the agent commits the current state; no git → it refuses to write. A blinking `index.lock` (the panel or an editor polling `git status`) is retried for ~10 s; the same goes for the agent's own commits. A real refusal by the commit hook (a secret) stops the run with a non-zero exit code, and your own staged files stay staged; if the lock also blocks restoring the index, the stop line says so and gives the `git read-tree <tree>` command that puts your index back. A lock left by a crashed git: delete `.git/index.lock`.
+- **A failure on one card does not stop the run;** three in a row do. This holds for an exception too, not only a model
+  refusal: a unit of work that crashes (a card that cannot be read, a model answer of the wrong shape) becomes a failed
+  step with its traceback in `failures.jsonl`, and a command that overruns its time limit is a failed result, not a crash.
+  A source whose cards were not all written, or whose planner boundaries cover less than 60 % of the text, stays in the
+  plan instead of being marked parsed; a closed panel pipe (BrokenPipeError) ends the run instead of counting as a
+  failure of one unit; if the engine refuses the same write twice in a row, the plan defers that source instead of
+  retrying forever. A command that did not run at
+  all (time limit, launch failure) is never read as "zero": the linter oracle fails the run ("linter did not answer"),
+  and a reader such as the synonym-conflict or twin list stops the run with the reason instead of reporting "nothing to do".
+- **Stop is not loss.** "Stop" in the panel sends SIGTERM: the agent commits what it already wrote as its own `agent: …`
+  commit (revertible with one command), takes down its child processes, releases the lock and exits with code 143. On
+  Windows the panel cannot deliver SIGTERM yet, so a stopped run there is committed by the next checkpoint as human work.
+  Every path that stops an engine process (the Stop button, a panel exit or restart, the hang watchdog, the sweep of
+  abandoned processes) first sends SIGTERM to the runner alone and waits up to 15 seconds for that commit, and only then
+  takes down the whole process tree; on a panel exit the jobs are taken down simultaneously, the panel socket is closed
+  before that, and `--restart` waits until the previous process has really gone. The "stopped" line in the console
+  promises the commit only if the run named its hash in the "Agent result: … (abcd1234)" line; "wrote nothing yet" and
+  "commit not made" give no such promise.
 
 ---
 _This wiki is generated from the [`wiki/`](https://github.com/VVG-web/aurora-studio/tree/master/wiki) folder of the repository — edit the pages there, changes made here are overwritten._ · [RU-Home](RU-Home)
