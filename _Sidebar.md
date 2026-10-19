@@ -16,6 +16,7 @@
 [The control panel](The-Control-Panel)
 
 **Practicalities**
+[Connection check](Connection-Check) ·
 [Troubleshooting](Troubleshooting) ·
 [Windows and macOS](Windows-and-macOS) ·
 [FAQ](FAQ) ·
@@ -42,6 +43,7 @@
 [Панель управления](RU-The-Control-Panel)
 
 **На практике**
+[Проверка соединения](RU-Connection-Check) ·
 [Если что-то не так](RU-Troubleshooting) ·
 [Windows и macOS](RU-Windows-and-macOS) ·
 [Частые вопросы](RU-FAQ) ·

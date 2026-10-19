@@ -50,6 +50,7 @@ flowchart LR
 
 | Page | Answers |
 |---|---|
+| [Connection check](Connection-Check) | What is available now, and what the kit does when something is not |
 | [Troubleshooting](Troubleshooting) | Typical errors and what to do |
 | [Windows and macOS](Windows-and-macOS) | What behaves differently, file names, launch files |
 | [FAQ](FAQ) | Short answers |
